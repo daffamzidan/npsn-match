@@ -1,0 +1,130 @@
+# sekolah-match
+
+Match the many ways people write an Indonesian school name to one school and its **NPSN**.
+
+```
+"SMAN 1 Contoh", "SMA N. 1 Contoh", "sma negeri 1 contoh"  ->  99990001  SMA Negeri 1 Contoh
+"smak kenari 3 surabaya"                                   ->  99990005  SMA Kristen Kenari 3 (Kota Surabaya)
+"SMAN 1 Contho"  (typo)                                    ->  99990001  SMA Negeri 1 Contoh
+```
+
+Any platform that asks students for their school ends up with duplicates: one school typed five different ways. This library fixes that at the source. It matches what people type to the official school list, so every student points at the same NPSN.
+
+- Pure Python, no dependencies, Python 3.9+.
+- **Ships no school data.** You load your own copy of the public school list (see [Getting the data](#getting-the-data)).
+- All examples and tests use made-up schools.
+
+## Quick start
+
+```python
+from sekolah_match import SchoolIndex, load_csv
+
+index = SchoolIndex(load_csv("sekolah.csv"))
+
+for match in index.search("smak kenari 3 surabaya"):
+    print(match.school.npsn, match.school.display_name, match.rank)
+
+school = index.best_match("SMAN 1 Contoh")   # one clear answer, or None
+```
+
+From the command line:
+
+```bash
+python -m sekolah_match sekolah.csv "sman 1 contoh"
+```
+
+Map a whole column of free-text names to NPSN (one name per line in, CSV out; NPSN is left empty when the answer is not clear):
+
+```bash
+python -m sekolah_match sekolah.csv --map < names.txt > mapped.csv
+```
+
+Install from a clone with `pip install .`, or copy `src/sekolah_match` into your project.
+
+## The school table
+
+A CSV with one row per school:
+
+| Column | Required | Example |
+|---|---|---|
+| `npsn` | yes | `99990005` |
+| `nama` | yes | `SMAS KRISTEN KENARI 3` (keep the official spelling) |
+| `bentuk` | | `SMA` |
+| `status` | | `Swasta` |
+| `kecamatan` | | `Kecamatan Contoh` |
+| `kab_kota` | | `Kota Surabaya` |
+| `provinsi` | | `Jawa Timur` |
+
+Fill `kab_kota` if you can. Most official names leave the city out ("SMAS KRISTEN KENARI 3"), and `kab_kota` is what lets "kenari 3 surabaya" still find it.
+
+Your columns can have other names. Map them:
+
+```python
+load_csv("data.csv", columns={"nama": "nama_sekolah", "kab_kota": "kabupaten"})
+```
+
+Comma, semicolon (Excel in Indonesian) and tab separated files all work. `load_csv` stops on unusable rows and names the line. `read_table` collects the problems so you can fix them in one go. A repeated NPSN keeps the first row and warns.
+
+See [`tests/data/contoh-sekolah.csv`](tests/data/contoh-sekolah.csv) for a small made-up example.
+
+## How it works
+
+**1. Normalize.** The query and every school name go through the same steps:
+
+| Step | Before | After |
+|---|---|---|
+| lowercase, split letters from digits, drop punctuation | `SMAN1 Contoh.` | `sman 1 contoh` |
+| expand short forms | `sman`, `smpn`, `mtsn`, `sdn` | `sma negeri`, `smp negeri`, ... |
+| `N` / `S` after a level | `sma n 1` | `sma negeri 1` |
+| drop "swasta", and the S in SMAS/SMPS/MTsS | `smas kenari` | `sma kenari` |
+| long forms | `sekolah menengah atas` | `sma` |
+| brand forms | `smak`, `smait` | `sma k`, `sma it` |
+| old names | `smu`, `sltp` | `sma`, `smp` |
+
+**2. Match.** Every query word must be found, in any order:
+- as a word of the school name. "k" also accepts "kristen", "katolik" and "kr";
+- or as a word of the school's kab/kota, so "surabaya" finds a school in "Kota Surabaya";
+- or, for the last word only, as the start of a name word. "band" finds "bandung" while someone is still typing.
+
+Numbers must match exactly, so "SMAN 1" never finds "SMAN 11". Common city nicknames work too: "jakbar" means Jakarta Barat and "jogja" means Yogyakarta.
+
+**3. Rank.**
+
+| Rank | Meaning |
+|---|---|
+| 3 | the same name after normalizing |
+| 2 | every word found whole |
+| 1 | the last word was a prefix |
+| 0 | found with one typo (see below) |
+
+**4. Typos, only as a fallback.** When nothing matches, one word of 5+ letters may be one edit away. An edit is a missing, extra or wrong letter, or two neighbouring letters swapped: "Contho" finds "Contoh". Numbers and levels never get typo tolerance, so a typo can't turn SMA 1 into SMA 2. The lookup indexes every word under its one-letter deletions, so it doesn't scan the whole list.
+
+**Vague queries return nothing.** "SMAN 1" alone fits thousands of schools, so a query needs at least one word beyond level, status and number.
+
+## Getting the data
+
+This repository ships no school list. The official list is published by the government, and you should get it from the source. That way you have the latest version and use it under the publisher's terms.
+
+[`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md) lists the official public sources and how to turn them into the table above.
+
+## Use it responsibly
+
+- School data is public. Student data is not. Keep what students typed on your own servers, and never publish who goes to which school.
+- Don't republish the official school list unless the publisher allows it. Link to the source instead.
+- Be gentle with government websites. Don't hammer them with automated requests.
+
+## Limits
+
+- At most one typo per query, and only in words of 5+ letters.
+- City matching only knows the places in your own `kab_kota` column.
+- `best_match` returns `None` when two schools fit equally well, e.g. "SMAN 3 Malang" in both Kota and Kabupaten Malang. Let a person choose in that case.
+
+## Run the tests
+
+```bash
+python -m unittest discover -s tests -t .
+```
+
+## License
+
+[MIT](LICENSE).

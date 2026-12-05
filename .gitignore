@@ -1,0 +1,8 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.venv/
+# Your own school table stays on your machine.
+data/
+*.local.csv
