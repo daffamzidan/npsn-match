@@ -69,17 +69,26 @@ class TableError(ValueError):
 PathLike = Union[str, Path]
 
 
-def read_table(path: PathLike, columns: Optional[Mapping[str, str]] = None) -> Table:
+def read_table(
+    path: PathLike,
+    columns: Optional[Mapping[str, str]] = None,
+    check_regions: bool = True,
+) -> Table:
     """Read a CSV into schools, collecting problems instead of stopping.
 
     ``columns`` maps standard names to the names in your file, for example
     ``{"nama": "nama_sekolah", "kab_kota": "kabupaten"}``. Comma, semicolon
     and tab separated files are all accepted.
+
+    With ``check_regions`` (the default), a kab_kota that is not in the
+    official Kemendagri list, or that could mean two places ("Bandung"), is
+    reported as a warning. The row is still loaded.
     """
     names = {column: column for column in COLUMNS}
     names.update(columns or {})
     table = Table()
     seen: dict = {}
+    region_cache: dict = {}
     with open(path, newline="", encoding="utf-8-sig") as handle:
         sample = handle.read(64 * 1024)
         handle.seek(0)
@@ -118,7 +127,36 @@ def read_table(path: PathLike, columns: Optional[Mapping[str, str]] = None) -> T
                 continue
             seen[values["npsn"]] = line
             table.schools.append(School(**values))
+            if check_regions and values["kab_kota"]:
+                warning = _region_warning(values["kab_kota"], values["provinsi"], region_cache)
+                if warning:
+                    table.problems.append(Problem(line, warning, fatal=False))
     return table
+
+
+def _region_warning(kab_kota: str, provinsi: str, cache: dict) -> Optional[str]:
+    from .regions import find_kab_kota, resolve_provinsi
+
+    pair = (kab_kota, provinsi)
+    if pair in cache:
+        return cache[pair]
+    province = resolve_provinsi(provinsi) if provinsi else None
+    exact = (find_kab_kota(kab_kota, province, allow_typo=False) if province else []) or find_kab_kota(
+        kab_kota, allow_typo=False
+    )
+    if len(exact) == 1:
+        warning = None
+    elif len(exact) > 1:
+        names = ", ".join(item.nama for item in exact)
+        warning = f"kab_kota {kab_kota!r} could mean {names}; write the full name"
+    else:
+        guess = find_kab_kota(kab_kota, province) or find_kab_kota(kab_kota)
+        if len(guess) == 1:
+            warning = f"kab_kota {kab_kota!r} is not in the Kemendagri list; did you mean {guess[0].nama}?"
+        else:
+            warning = f"kab_kota {kab_kota!r} is not in the Kemendagri list"
+    cache[pair] = warning
+    return warning
 
 
 def load_csv(path: PathLike, columns: Optional[Mapping[str, str]] = None) -> list:

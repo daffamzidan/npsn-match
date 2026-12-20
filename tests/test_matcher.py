@@ -115,3 +115,39 @@ class MatcherTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegionFilterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.index = SchoolIndex(load_csv(helpers.SAMPLE))
+
+    def npsns(self, query, **filters):
+        return [m.school.npsn for m in self.index.search(query, **filters)]
+
+    def test_filter_by_kab_kota(self):
+        self.assertEqual(self.npsns("SMAN 3", kab_kota="Kota Malang"), [])  # vague query
+        self.assertEqual(self.npsns("SMA Negeri 3 Malang", kab_kota="35.73"), ["99990011"])
+        self.assertEqual(self.npsns("SMA Negeri 3 Malang", kab_kota="Kab. Malang"), ["99990012"])
+        self.assertEqual(set(self.npsns("SMA Negeri 3 Malang", kab_kota="Malang")), {"99990011", "99990012"})
+        self.assertEqual(set(self.npsns("Contoh", kab_kota=["Kota Bandung", "Kab. Bandung Barat"])),
+                         {"99990001", "99990002", "99990003", "99990004"})
+
+    def test_filter_by_provinsi(self):
+        self.assertEqual(set(self.npsns("Kenari", provinsi="jatim")), {"99990005", "99990006", "99990007", "99990008"})
+        self.assertEqual(self.npsns("Kenari", provinsi="Jawa Barat"), [])
+        self.assertEqual(self.npsns("Contoh", provinsi="DIY", kab_kota="Kota Yogyakarta"), ["99990013"])
+
+    def test_unknown_filter_is_an_error(self):
+        with self.assertRaises(ValueError):
+            self.index.search("Kenari", kab_kota="Narnia")
+        with self.assertRaises(ValueError):
+            self.index.search("Kenari", provinsi="Narnia")
+
+    def test_kab_kota_of(self):
+        schools = {s.npsn: s for s in self.index.schools}
+        self.assertEqual(self.index.kab_kota_of(schools["99990009"]).kode, "31.73")
+        self.assertEqual(self.index.kab_kota_of(schools["99990012"]).nama, "Kabupaten Malang")
+
+    def test_nickname_in_query(self):
+        self.assertEqual(self.npsns("SMA Kenari 3 Surabaya", kab_kota="Surabaya"), ["99990005"])

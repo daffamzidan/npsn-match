@@ -12,13 +12,15 @@ How a query is matched:
    3 = same name; 2 = every word whole; 1 = the last word was a prefix.
 4. Only when nothing matches, one long word (5+ letters) may be one typo away
    ("bandng" -> "bandung"). Those results get rank 0.
+5. ``kab_kota=`` and ``provinsi=`` narrow the search to one place. Each school's
+   kab_kota text is read against the official Kemendagri list for this.
 """
 
 from __future__ import annotations
 
 import bisect
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Set
+from typing import Dict, Iterable, List, Optional, Set, Union
 
 from .normalize import (
     STRUCTURAL_WORDS,
@@ -28,24 +30,11 @@ from .normalize import (
     permits_typo,
     within_one_edit,
 )
+from .regions import KabKota, Provinsi, get_kab_kota, kab_kota_codes, query_aliases, resolve_kab_kota, resolve_provinsi
 from .table import School, load_csv
 
 # Words in kab/kota names that do not say which place it is.
 PLACE_NOISE = frozenset({"kota", "kab", "kabupaten", "adm", "administrasi"})
-
-# Short names people use for cities. Used only for query words that are not
-# themselves a word in any school name.
-CITY_ALIASES = {
-    "jakpus": "jakarta pusat",
-    "jakbar": "jakarta barat",
-    "jaksel": "jakarta selatan",
-    "jaktim": "jakarta timur",
-    "jakut": "jakarta utara",
-    "jogja": "yogyakarta",
-    "jogjakarta": "yogyakarta",
-    "yogya": "yogyakarta",
-    "jogya": "yogyakarta",
-}
 
 RANK_SAME_NAME = 3
 RANK_ALL_WORDS = 2
@@ -110,7 +99,12 @@ class SchoolIndex:
 
     def __init__(self, schools: Iterable[School], city_aliases: Optional[Dict[str, str]] = None):
         self.schools: List[School] = list(schools)
-        self.city_aliases = CITY_ALIASES if city_aliases is None else city_aliases
+        # {"jakbar": "jakarta barat", "jogja": "yogyakarta", ...}
+        self.city_aliases = query_aliases() if city_aliases is None else city_aliases
+        self._by_kode: Dict[str, Set[int]] = {}
+        self._kode: List[Optional[str]] = []
+        resolved: Dict[tuple, Optional[str]] = {}
+        self._position_by_npsn = {school.npsn: position for position, school in enumerate(self.schools)}
         self._names: List[str] = []
         self._name_words: List[List[str]] = []
         self._place_words: List[Set[str]] = []
@@ -127,6 +121,15 @@ class SchoolIndex:
                 self._by_word.setdefault(word, set()).add(position)
             for word in places:
                 self._by_place_word.setdefault(word, set()).add(position)
+            pair = (school.kab_kota, school.provinsi)
+            if pair not in resolved:
+                region = resolve_kab_kota(school.kab_kota, resolve_provinsi(school.provinsi)) if school.kab_kota else None
+                if region is None and school.kab_kota:
+                    region = resolve_kab_kota(school.kab_kota)
+                resolved[pair] = region.kode if region else None
+            self._kode.append(resolved[pair])
+            if resolved[pair]:
+                self._by_kode.setdefault(resolved[pair], set()).add(position)
         self._vocabulary = sorted(self._by_word)
         self._typo_names = _TypoIndex(self._by_word)
         self._typo_places = _TypoIndex(self._by_place_word)
@@ -140,19 +143,31 @@ class SchoolIndex:
 
     # --- public API -------------------------------------------------------
 
-    def search(self, query: str, limit: int = 20) -> List[Match]:
+    def search(
+        self,
+        query: str,
+        limit: int = 20,
+        kab_kota: Union[str, KabKota, Iterable, None] = None,
+        provinsi: Union[str, Provinsi, None] = None,
+    ) -> List[Match]:
         """Schools matching ``query``, best first. Empty for vague queries.
 
         A query needs at least one word beyond level, status and number:
         "SMAN 1" alone fits thousands of schools, so it returns nothing.
+
+        ``kab_kota`` takes a code ("35.78"), a name ("Kota Surabaya", "kab
+        malang"), a KabKota, or a list of these. ``provinsi`` takes a code,
+        name or alias ("jatim"). Schools whose kab_kota is missing or not in
+        the official list are left out when either filter is used.
         """
         normalized = normalize_school_name(query)
         if len(normalized) < 3 or not has_name_word(normalized):
             return []
+        allowed = self._allowed(kab_kota, provinsi)
         words = self._expand_city_aliases(normalized.split())
-        matches = self._collect(normalized, words, allow_typo=False)
+        matches = self._collect(normalized, words, allow_typo=False, allowed=allowed)
         if not matches and any(permits_typo(word) for word in words):
-            matches = self._collect(normalized, words, allow_typo=True)
+            matches = self._collect(normalized, words, allow_typo=True, allowed=allowed)
         matches.sort(key=lambda item: (-item[1], self._names[item[0]], item[0]))
         return [Match(self.schools[position], rank) for position, rank in matches[:limit]]
 
@@ -174,7 +189,39 @@ class SchoolIndex:
             return results[0].school
         return None
 
+    def kab_kota_of(self, school: School) -> Optional[KabKota]:
+        """The official kab/kota for a school's kab_kota text, if it resolves.
+
+        Use it to clean your table: "KAB. MALANG", "Kab Malang" and
+        "Kabupaten Malang" all give 35.07 Kabupaten Malang.
+        """
+        position = self._position_by_npsn.get(school.npsn)
+        if position is None:
+            raise ValueError(f"NPSN {school.npsn} is not in this index")
+        code = self._kode[position]
+        return get_kab_kota(code) if code else None
+
     # --- matching ---------------------------------------------------------
+
+    def _allowed(self, kab_kota, provinsi) -> Optional[Set[int]]:
+        if kab_kota is None and provinsi is None:
+            return None
+        allowed: Optional[Set[int]] = None
+        if kab_kota is not None:
+            values = [kab_kota] if isinstance(kab_kota, (str, KabKota)) else list(kab_kota)
+            allowed = set()
+            for code in kab_kota_codes(values):
+                allowed |= self._by_kode.get(code, set())
+        if provinsi is not None:
+            province = provinsi if isinstance(provinsi, Provinsi) else resolve_provinsi(provinsi)
+            if province is None:
+                raise ValueError(f"unknown provinsi: {provinsi!r}")
+            in_province = set()
+            for code, positions in self._by_kode.items():
+                if code.startswith(province.kode + "."):
+                    in_province |= positions
+            allowed = in_province if allowed is None else allowed & in_province
+        return allowed
 
     def _expand_city_aliases(self, words: List[str]) -> List[str]:
         expanded: List[str] = []
@@ -204,13 +251,15 @@ class SchoolIndex:
                 found |= self._by_place_word[candidate]
         return found
 
-    def _collect(self, normalized: str, words: List[str], allow_typo: bool) -> list:
+    def _collect(self, normalized: str, words: List[str], allow_typo: bool, allowed: Optional[Set[int]] = None) -> list:
         last = len(words) - 1
         pools = sorted(
             (self._candidates(word, index == last, allow_typo) for index, word in enumerate(words)),
             key=len,
         )
         candidates = set(pools[0]).intersection(*pools[1:]) if pools else set()
+        if allowed is not None:
+            candidates &= allowed
         matches = []
         for position in candidates:
             rank = self._rank(normalized, words, position, allow_typo)

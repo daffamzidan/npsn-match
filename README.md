@@ -11,6 +11,7 @@ Match the many ways people write an Indonesian school name to one school and its
 Any platform that asks students for their school ends up with duplicates: one school typed five different ways. This library fixes that at the source. It matches what people type to the official school list, so every student points at the same NPSN.
 
 - Pure Python, no dependencies, Python 3.9+.
+- **Includes the official provinsi and kab/kota list**: 38 provinsi and 514 kab/kota with Kemendagri codes. Use it to clean city spellings, fill dropdowns, and narrow searches to one place.
 - **Ships no school data.** You load your own copy of the public school list (see [Getting the data](#getting-the-data)).
 - All examples and tests use made-up schools.
 
@@ -25,6 +26,10 @@ for match in index.search("smak kenari 3 surabaya"):
     print(match.school.npsn, match.school.display_name, match.rank)
 
 school = index.best_match("SMAN 1 Contoh")   # one clear answer, or None
+
+# Only schools in one place: code, name, or nickname
+index.search("sman 3", kab_kota="Kota Malang")
+index.search("kenari", provinsi="jatim")
 ```
 
 From the command line:
@@ -40,6 +45,42 @@ python -m sekolah_match sekolah.csv --map < names.txt > mapped.csv
 ```
 
 Install from a clone with `pip install .`, or copy `src/sekolah_match` into your project.
+
+## Provinsi and kab/kota
+
+The official list from the Kemendagri region-code decree ships with the library. It needs no setup and no school data.
+
+```python
+from sekolah_match import find_kab_kota, kab_kota_list, provinces, resolve_kab_kota, resolve_provinsi
+
+resolve_kab_kota("KAB. BANDUNG")             # KabKota(kode='32.04', nama='Kabupaten Bandung', ...)
+resolve_kab_kota("Kota Adm. Jakarta Pusat")  # 31.71
+resolve_kab_kota("jakbar")                   # 31.73 Kota Administrasi Jakarta Barat
+resolve_kab_kota("Surbaya")                  # 35.78 Kota Surabaya (one typo forgiven)
+resolve_kab_kota("Malang")                   # None: it could be Kota or Kabupaten Malang
+find_kab_kota("Malang")                      # [Kabupaten Malang, Kota Malang]
+
+resolve_provinsi("Prov. D.K.I. Jakarta")     # 31
+resolve_provinsi("jatim")                    # 35 Jawa Timur
+
+provinces()                                  # 38 provinsi, for the first dropdown
+kab_kota_list("Jawa Timur")                  # its kab/kota, for the second
+```
+
+What this is for:
+- **Clean your data.** Map "Kab Malang", "KAB. MALANG" and "Kabupaten Malang" to one code (35.07). `read_table` warns about kab_kota values it can't place, and suggests the fix when it's one typo away.
+- **Build sign-up forms.** Provinsi → Kab/Kota → Sekolah dropdowns.
+- **Narrow a search.** `index.search(query, kab_kota=..., provinsi=...)`.
+
+From the command line:
+
+```bash
+python -m sekolah_match.wilayah "KAB. BANDUNG"
+python -m sekolah_match.wilayah --list --provinsi DIY
+python -m sekolah_match sekolah.csv "sman 3" --kab-kota "Kota Malang"
+```
+
+The source, checks and the two edits we made are in [`src/sekolah_match/data/SOURCE.md`](src/sekolah_match/data/SOURCE.md). [`tools/`](tools/README.md) rebuilds the table when a new decree comes out.
 
 ## The school table
 
@@ -86,7 +127,7 @@ See [`tests/data/contoh-sekolah.csv`](tests/data/contoh-sekolah.csv) for a small
 - or as a word of the school's kab/kota, so "surabaya" finds a school in "Kota Surabaya";
 - or, for the last word only, as the start of a name word. "band" finds "bandung" while someone is still typing.
 
-Numbers must match exactly, so "SMAN 1" never finds "SMAN 11". Common city nicknames work too: "jakbar" means Jakarta Barat and "jogja" means Yogyakarta.
+Numbers must match exactly, so "SMAN 1" never finds "SMAN 11". Common city nicknames work too: "jakbar" means Jakarta Barat, "jogja" means Yogyakarta and "solo" means Surakarta.
 
 **3. Rank.**
 
@@ -116,7 +157,8 @@ This repository ships no school list. The official list is published by the gove
 ## Limits
 
 - At most one typo per query, and only in words of 5+ letters.
-- City matching only knows the places in your own `kab_kota` column.
+- A city word in the query is matched against your own `kab_kota` column. Schools with an empty `kab_kota` can only be found by the words in their name.
+- The region list is as of Kemendagri decree 300.2.2-2138/2025. New kab/kota need a table update (see `tools/`).
 - `best_match` returns `None` when two schools fit equally well, e.g. "SMAN 3 Malang" in both Kota and Kabupaten Malang. Let a person choose in that case.
 
 ## Run the tests

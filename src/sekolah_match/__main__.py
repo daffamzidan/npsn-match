@@ -19,6 +19,8 @@ def main(argv=None) -> int:
     parser.add_argument("table", help="CSV in the standard format (see README)")
     parser.add_argument("query", nargs="?", help="what a person typed")
     parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument("--kab-kota", help="only schools in this kab/kota (code or name, e.g. 35.78 or 'Kota Surabaya')")
+    parser.add_argument("--provinsi", help="only schools in this provinsi (code, name or alias, e.g. jatim)")
     parser.add_argument(
         "--map",
         action="store_true",
@@ -48,7 +50,11 @@ def main(argv=None) -> int:
 
     if not args.query:
         parser.error("give a query, or --map")
-    results = index.search(args.query, limit=args.limit)
+    try:
+        results = index.search(args.query, limit=args.limit, kab_kota=args.kab_kota, provinsi=args.provinsi)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
     if not results:
         print("no match", file=sys.stderr)
         return 1

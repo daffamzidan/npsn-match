@@ -26,17 +26,15 @@ The ministry's public school-profile site, with one page per school. Useful to c
 
 Madrasah (MI, MTs, MA) are run under the Ministry of Religious Affairs. Data Referensi lists them too. EMIS is Kemenag's own source if you need to check one.
 
-### 4. Kab/kota names: the Kemendagri region-code decree
+### 4. Kab/kota names: already included
 
-Official region names and codes are set by decree: Keputusan Menteri Dalam Negeri Nomor 300.2.2-2138 Tahun 2025, amended by Nomor 300.2.2-2430 Tahun 2025. Both are published on the BPK regulation database: <https://peraturan.bpk.go.id/>.
-
-Use it to check the spelling in your `kab_kota` column.
+The official provinsi and kab/kota list, from Kemendagri decree 300.2.2-2138/2025, ships with the library. You don't need to fetch it. `read_table` checks your `kab_kota` column against it. See `src/sekolah_match/data/SOURCE.md`.
 
 ## Turning it into the table
 
 1. Make a CSV with the columns `npsn, nama, bentuk, status, kecamatan, kab_kota, provinsi`. Only `npsn` and `nama` are required.
 2. Copy `nama` exactly as the source writes it, ALL CAPS included. Normalizing is the library's job, and `display_name` gives a readable copy.
-3. Fill `kab_kota` whenever you can. Many official names leave the city out, and without `kab_kota` a query like "kenari 3 surabaya" cannot find "SMAS KRISTEN KENARI 3".
+3. Fill `kab_kota` whenever you can. Many official names leave the city out, and without `kab_kota` a query like "kenari 3 surabaya" cannot find "SMAS KRISTEN KENARI 3". Any common spelling works ("Kab. Malang", "KABUPATEN MALANG"). Write "Kota" or "Kabupaten" where a name is both, like Malang or Bandung.
 4. Load it and fix whatever it reports:
 
    ```python

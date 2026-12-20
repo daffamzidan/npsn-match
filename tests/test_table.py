@@ -46,3 +46,28 @@ class TableTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegionWarningTests(unittest.TestCase):
+    def test_unknown_typo_and_ambiguous_kab_kota_warn_but_load(self):
+        path = write(
+            "npsn,nama,kab_kota,provinsi\n"
+            "99990001,SMA A,Kota Surabaya,Jawa Timur\n"
+            "99990002,SMA B,Surbaya,Jawa Timur\n"
+            "99990003,SMA C,Narnia,\n"
+            "99990004,SMA D,Malang,Jawa Timur\n"
+            "99990005,SMA E,KAB. BANDUNG,Prov. Jawa Barat\n"
+        )
+        table = read_table(path)
+        self.assertEqual(len(table.schools), 5)
+        messages = {p.line: p.message for p in table.problems}
+        self.assertEqual(sorted(messages), [3, 4, 5])
+        self.assertIn("did you mean Kota Surabaya", messages[3])
+        self.assertIn("not in the Kemendagri list", messages[4])
+        self.assertIn("could mean Kabupaten Malang, Kota Malang", messages[5])
+        self.assertFalse(any(p.fatal for p in table.problems))
+        self.assertEqual(len(load_csv(path)), 5)
+
+    def test_checks_can_be_turned_off(self):
+        path = write("npsn,nama,kab_kota\n99990003,SMA C,Narnia\n")
+        self.assertEqual(read_table(path, check_regions=False).problems, [])

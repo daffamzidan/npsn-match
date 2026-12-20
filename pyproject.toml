@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sekolah-match"
-version = "0.1.0"
+version = "0.2.0"
 description = "Normalize and match Indonesian school names (SMAN / SMA N / SMA Negeri) to NPSN"
 readme = "README.md"
 license = { text = "MIT" }
@@ -19,6 +19,10 @@ classifiers = [
 
 [project.scripts]
 sekolah-match = "sekolah_match.__main__:main"
+sekolah-wilayah = "sekolah_match.wilayah:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+sekolah_match = ["data/*.csv", "data/SOURCE.md", "py.typed"]

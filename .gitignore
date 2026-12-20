@@ -4,5 +4,5 @@ build/
 dist/
 .venv/
 # Your own school table stays on your machine.
-data/
+/data/
 *.local.csv
