@@ -78,7 +78,10 @@ class ServerTests(unittest.TestCase):
             with urlopen(self.base + path) as response:
                 return response.status, json.loads(response.read())
         except HTTPError as error:
-            return error.code, json.loads(error.read())
+            try:
+                return error.code, json.loads(error.read())
+            finally:
+                error.close()
 
     def test_search(self):
         status, body = self.get("/api/sekolah?q=" + quote("smak kenari 3"))
