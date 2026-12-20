@@ -29,7 +29,7 @@ from pathlib import Path
 # Lets the example run from a clone without installing; drop it in your project.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from sekolah_match import SchoolIndex, find_kab_kota, load_csv  # noqa: E402
+from npsn_match import SchoolIndex, find_kab_kota, load_csv  # noqa: E402
 
 ADDED = ["status", "npsn", "nama_resmi", "kab_kota_kode", "kandidat", "catatan"]
 

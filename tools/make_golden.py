@@ -20,10 +20,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-import sekolah_match  # noqa: E402
-from sekolah_match import SchoolIndex, find_kab_kota, resolve_kab_kota, resolve_provinsi, to_display_name  # noqa: E402
-from sekolah_match.normalize import has_name_word, normalize_school_name, permits_typo, within_one_edit  # noqa: E402
-from sekolah_match.table import School, load_csv  # noqa: E402
+import npsn_match  # noqa: E402
+from npsn_match import SchoolIndex, find_kab_kota, resolve_kab_kota, resolve_provinsi, to_display_name  # noqa: E402
+from npsn_match.normalize import has_name_word, normalize_school_name, permits_typo, within_one_edit  # noqa: E402
+from npsn_match.table import School, load_csv  # noqa: E402
 
 OUT = ROOT / "golden" / "cases.json"
 
@@ -167,8 +167,8 @@ def build() -> dict:
         )
 
     return {
-        "about": "Golden cases for sekolah-match. A port passes when it gives these answers. See golden/README.md.",
-        "version": sekolah_match.__version__,
+        "about": "Golden cases for npsn-match. A port passes when it gives these answers. See golden/README.md.",
+        "version": npsn_match.__version__,
         "normalize": [{"input": t, "expected": normalize_school_name(t)} for t in NORMALIZE],
         "display_name": [{"input": t, "expected": to_display_name(t)} for t in DISPLAY],
         "within_one_edit": [{"a": a, "b": b, "expected": within_one_edit(a, b)} for a, b in ONE_EDIT],

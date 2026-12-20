@@ -1,6 +1,6 @@
 # Getting the school data
 
-`sekolah-match` ships no school list. Build your own table from the official public sources below. Last checked: December 2026.
+`npsn-match` ships no school list. Build your own table from the official public sources below. Last checked: December 2026.
 
 ## Where the data is
 
@@ -28,7 +28,7 @@ Madrasah (MI, MTs, MA) are run under the Ministry of Religious Affairs. Data Ref
 
 ### 4. Kab/kota names: already included
 
-The official provinsi and kab/kota list, from Kemendagri decree 300.2.2-2138/2025, ships with the library. You don't need to fetch it. `read_table` checks your `kab_kota` column against it. See `src/sekolah_match/data/SOURCE.md`.
+The official provinsi and kab/kota list, from Kemendagri decree 300.2.2-2138/2025, ships with the library. You don't need to fetch it. `read_table` checks your `kab_kota` column against it. See `src/npsn_match/data/SOURCE.md`.
 
 ## Turning it into the table
 
@@ -38,7 +38,7 @@ The official provinsi and kab/kota list, from Kemendagri decree 300.2.2-2138/202
 4. Load it and fix whatever it reports:
 
    ```python
-   from sekolah_match import read_table
+   from npsn_match import read_table
    table = read_table("sekolah.csv")
    for problem in table.problems:
        print(problem)

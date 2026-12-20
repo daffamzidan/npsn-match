@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, urlparse
 # Lets the example run from a clone without installing; drop it in your project.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from sekolah_match import SchoolIndex, kab_kota_list, load_csv, provinces  # noqa: E402
+from npsn_match import SchoolIndex, kab_kota_list, load_csv, provinces  # noqa: E402
 
 PAGE = Path(__file__).resolve().parent / "signup.html"
 MAX_LIMIT = 50

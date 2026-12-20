@@ -9,9 +9,9 @@ import json
 import unittest
 
 from tests import helpers
-from sekolah_match import SchoolIndex, find_kab_kota, resolve_kab_kota, resolve_provinsi, to_display_name
-from sekolah_match.normalize import has_name_word, normalize_school_name, permits_typo, within_one_edit
-from sekolah_match.table import School
+from npsn_match import SchoolIndex, find_kab_kota, resolve_kab_kota, resolve_provinsi, to_display_name
+from npsn_match.normalize import has_name_word, normalize_school_name, permits_typo, within_one_edit
+from npsn_match.table import School
 
 CASES = json.loads((helpers.ROOT / "golden" / "cases.json").read_text(encoding="utf-8"))
 

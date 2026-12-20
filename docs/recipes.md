@@ -65,7 +65,7 @@ Keep the typed text in its own column. It's what a person needs to review a row 
 For a quick check without a city column, the command line does the same mapping:
 
 ```bash
-python3 -m sekolah_match sekolah.csv --map < names.txt > mapped.csv
+python3 -m npsn_match sekolah.csv --map < names.txt > mapped.csv
 ```
 
 ## 2. A search endpoint for autocomplete
@@ -98,7 +98,7 @@ The rules that matter in any framework:
 # schools/search.py
 from functools import lru_cache
 
-from sekolah_match import School, SchoolIndex
+from npsn_match import School, SchoolIndex
 
 
 @lru_cache(maxsize=1)
@@ -139,7 +139,7 @@ from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
-from sekolah_match import SchoolIndex, load_csv
+from npsn_match import SchoolIndex, load_csv
 
 index: Optional[SchoolIndex] = None
 

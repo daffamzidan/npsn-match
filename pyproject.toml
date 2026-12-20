@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sekolah-match"
+name = "npsn-match"
 version = "0.2.0"
 description = "Normalize and match Indonesian school names (SMAN / SMA N / SMA Negeri) to NPSN"
 readme = "README.md"
@@ -17,12 +17,17 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic",
 ]
 
+[project.urls]
+Homepage = "https://github.com/daffamzidan/npsn-match"
+Documentation = "https://github.com/daffamzidan/npsn-match/blob/main/docs/recipes.md"
+Issues = "https://github.com/daffamzidan/npsn-match/issues"
+
 [project.scripts]
-sekolah-match = "sekolah_match.__main__:main"
-sekolah-wilayah = "sekolah_match.wilayah:main"
+npsn-match = "npsn_match.__main__:main"
+npsn-match-wilayah = "npsn_match.wilayah:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-sekolah_match = ["data/*.csv", "data/SOURCE.md", "py.typed"]
+npsn_match = ["data/*.csv", "data/SOURCE.md", "py.typed"]

@@ -3,9 +3,9 @@
 import unittest
 
 from tests import helpers
-from sekolah_match import SchoolIndex, load_csv
-from sekolah_match.matcher import RANK_ALL_WORDS, RANK_PREFIX, RANK_SAME_NAME, RANK_TYPO, place_words
-from sekolah_match.table import School
+from npsn_match import SchoolIndex, load_csv
+from npsn_match.matcher import RANK_ALL_WORDS, RANK_PREFIX, RANK_SAME_NAME, RANK_TYPO, place_words
+from npsn_match.table import School
 
 
 class MatcherTests(unittest.TestCase):

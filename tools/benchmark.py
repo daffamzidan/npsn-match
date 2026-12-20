@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from sekolah_match import School, SchoolIndex, kab_kota_list  # noqa: E402
+from npsn_match import School, SchoolIndex, kab_kota_list  # noqa: E402
 
 SYLLABLES = (
     "ka ki ku ke ko ba bi bu be bo ma mi mu me mo sa si su se so ta ti tu te to "

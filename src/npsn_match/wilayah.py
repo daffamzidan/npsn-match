@@ -1,7 +1,7 @@
 """Command line for the provinsi and kab/kota list.
 
-    python -m sekolah_match.wilayah "KAB. BANDUNG"
-    python -m sekolah_match.wilayah --list --provinsi DIY
+    python -m npsn_match.wilayah "KAB. BANDUNG"
+    python -m npsn_match.wilayah --list --provinsi DIY
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ from .regions import find_kab_kota, kab_kota_list
 
 
 def main(argv=None) -> int:
-    """python -m sekolah_match.wilayah "kab. bandung" [--provinsi jabar]"""
-    parser = argparse.ArgumentParser(prog="python -m sekolah_match.wilayah", description="Look up a kab/kota.")
+    """python -m npsn_match.wilayah "kab. bandung" [--provinsi jabar]"""
+    parser = argparse.ArgumentParser(prog="python -m npsn_match.wilayah", description="Look up a kab/kota.")
     parser.add_argument("text", nargs="?", help="what someone wrote, e.g. 'KAB. BANDUNG' or 'jakbar'")
     parser.add_argument("--provinsi", help="narrow to one provinsi (code, name or alias)")
     parser.add_argument("--list", action="store_true", help="list every kab/kota (of --provinsi, if given)")

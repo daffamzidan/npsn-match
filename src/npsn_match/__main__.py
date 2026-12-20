@@ -1,7 +1,7 @@
 """Command line: search a school table, or map a list of names to NPSN.
 
-    python -m sekolah_match sekolah.csv "sman 1 contoh"
-    python -m sekolah_match sekolah.csv --map < names.txt > mapped.csv
+    python -m npsn_match sekolah.csv "sman 1 contoh"
+    python -m npsn_match sekolah.csv --map < names.txt > mapped.csv
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from .table import TableError, read_table
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m sekolah_match", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="python -m npsn_match", description=__doc__.splitlines()[0])
     parser.add_argument("table", help="CSV in the standard format (see README)")
     parser.add_argument("query", nargs="?", help="what a person typed")
     parser.add_argument("--limit", type=int, default=10)

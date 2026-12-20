@@ -3,7 +3,7 @@
 import unittest
 
 from tests import helpers  # noqa: F401
-from sekolah_match.display import to_display_name
+from npsn_match.display import to_display_name
 
 
 class DisplayNameTests(unittest.TestCase):

@@ -3,7 +3,7 @@
 import unittest
 
 from tests import helpers  # noqa: F401
-from sekolah_match.normalize import (
+from npsn_match.normalize import (
     has_name_word,
     normalize_school_name,
     permits_typo,

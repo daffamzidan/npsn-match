@@ -1,4 +1,4 @@
-# sekolah-match
+# npsn-match
 
 Match the many ways people write an Indonesian school name to one school and its **NPSN**.
 
@@ -18,7 +18,7 @@ Any platform that asks students for their school ends up with duplicates: one sc
 ## Quick start
 
 ```python
-from sekolah_match import SchoolIndex, load_csv
+from npsn_match import SchoolIndex, load_csv
 
 index = SchoolIndex(load_csv("sekolah.csv"))
 
@@ -35,16 +35,16 @@ index.search("kenari", provinsi="jatim")
 From the command line:
 
 ```bash
-python -m sekolah_match sekolah.csv "sman 1 contoh"
+python -m npsn_match sekolah.csv "sman 1 contoh"
 ```
 
 Map a whole column of free-text names to NPSN (one name per line in, CSV out; NPSN is left empty when the answer is not clear):
 
 ```bash
-python -m sekolah_match sekolah.csv --map < names.txt > mapped.csv
+python -m npsn_match sekolah.csv --map < names.txt > mapped.csv
 ```
 
-Install from a clone with `pip install .`, or copy `src/sekolah_match` into your project.
+Install from a clone with `pip install .`, or copy `src/npsn_match` into your project.
 
 ## Recipes
 
@@ -63,7 +63,7 @@ python3 examples/server.py tests/data/contoh-sekolah.csv   # then open http://12
 The official list from the Kemendagri region-code decree ships with the library. It needs no setup and no school data.
 
 ```python
-from sekolah_match import find_kab_kota, kab_kota_list, provinces, resolve_kab_kota, resolve_provinsi
+from npsn_match import find_kab_kota, kab_kota_list, provinces, resolve_kab_kota, resolve_provinsi
 
 resolve_kab_kota("KAB. BANDUNG")             # KabKota(kode='32.04', nama='Kabupaten Bandung', ...)
 resolve_kab_kota("Kota Adm. Jakarta Pusat")  # 31.71
@@ -87,12 +87,12 @@ What this is for:
 From the command line:
 
 ```bash
-python -m sekolah_match.wilayah "KAB. BANDUNG"
-python -m sekolah_match.wilayah --list --provinsi DIY
-python -m sekolah_match sekolah.csv "sman 3" --kab-kota "Kota Malang"
+python -m npsn_match.wilayah "KAB. BANDUNG"
+python -m npsn_match.wilayah --list --provinsi DIY
+python -m npsn_match sekolah.csv "sman 3" --kab-kota "Kota Malang"
 ```
 
-The source, checks and the two edits we made are in [`src/sekolah_match/data/SOURCE.md`](src/sekolah_match/data/SOURCE.md). [`tools/`](tools/README.md) rebuilds the table when a new decree comes out.
+The source, checks and the two edits we made are in [`src/npsn_match/data/SOURCE.md`](src/npsn_match/data/SOURCE.md). [`tools/`](tools/README.md) rebuilds the table when a new decree comes out.
 
 ## The school table
 

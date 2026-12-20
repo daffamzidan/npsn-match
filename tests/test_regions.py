@@ -3,8 +3,8 @@ import unittest
 from contextlib import redirect_stdout
 
 from tests import helpers  # noqa: F401
-from sekolah_match import wilayah
-from sekolah_match.regions import (
+from npsn_match import wilayah
+from npsn_match.regions import (
     find_kab_kota,
     get_kab_kota,
     kab_kota_list,

@@ -2,12 +2,12 @@
 
 [`cases.json`](cases.json) lists inputs and the exact answers this library gives. A port to JavaScript, Go, PHP or any other language passes when it gives the same answers. That way a school typed on your website matches the same NPSN as in your Python data pipeline.
 
-The Python code in [`src/sekolah_match`](../src/sekolah_match) is the reference. When the file and your port disagree, read the Python code.
+The Python code in [`src/npsn_match`](../src/npsn_match) is the reference. When the file and your port disagree, read the Python code.
 
 ## What a port needs
 
 - `golden/cases.json`, these cases.
-- `src/sekolah_match/data/kab_kota.csv` and `provinsi.csv`, the official region list. Copy them as they are.
+- `src/npsn_match/data/kab_kota.csv` and `provinsi.csv`, the official region list. Copy them as they are.
 - The word lists at the top of `normalize.py` (aliases, phrases, level words) and the nicknames in `regions.py`.
 
 ## The file

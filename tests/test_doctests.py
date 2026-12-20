@@ -1,7 +1,7 @@
 import doctest
 
 from tests import helpers  # noqa: F401
-from sekolah_match import matcher, normalize, regions
+from npsn_match import matcher, normalize, regions
 
 
 def load_tests(loader, tests, ignore):

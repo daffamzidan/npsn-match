@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from tests import helpers
-from sekolah_match.table import TableError, load_csv, read_table
+from npsn_match.table import TableError, load_csv, read_table
 
 
 def write(text, name="t.csv"):

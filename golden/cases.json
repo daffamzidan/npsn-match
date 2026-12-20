@@ -1,5 +1,5 @@
 {
-  "about": "Golden cases for sekolah-match. A port passes when it gives these answers. See golden/README.md.",
+  "about": "Golden cases for npsn-match. A port passes when it gives these answers. See golden/README.md.",
   "version": "0.2.0",
   "normalize": [
     {"input": "  SMAN1  Contoh ", "expected": "sma negeri 1 contoh"},

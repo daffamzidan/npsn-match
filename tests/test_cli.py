@@ -4,7 +4,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 from tests import helpers
-from sekolah_match.__main__ import main
+from npsn_match.__main__ import main
 
 
 class CliTests(unittest.TestCase):

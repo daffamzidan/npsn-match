@@ -17,5 +17,5 @@ Only needed when Kemendagri publishes a new region-code decree.
    ```
 
 4. Update the expected totals in `extract_regions.py` and `tests/test_regions.py` to match the new decree's recap.
-5. Copy the CSVs into `src/sekolah_match/data/` and update `data/SOURCE.md` (decree number, file hash, date).
+5. Copy the CSVs into `src/npsn_match/data/` and update `data/SOURCE.md` (decree number, file hash, date).
 6. Run the tests.
