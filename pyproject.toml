@@ -8,6 +8,7 @@ version = "0.2.0"
 description = "Normalize and match Indonesian school names (SMAN / SMA N / SMA Negeri) to NPSN"
 readme = "README.md"
 license = { text = "MIT" }
+authors = [{ name = "Daffa Muhammad Zidan" }]
 requires-python = ">=3.9"
 dependencies = []
 classifiers = [
