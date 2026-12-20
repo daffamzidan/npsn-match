@@ -197,6 +197,10 @@ This repository ships no school list. The official list is published by the gove
 - The region list is as of Kemendagri decree 300.2.2-2138/2025. New kab/kota need a table update (see `tools/`).
 - `best_match` returns `None` when two schools fit equally well, e.g. "SMAN 3 Malang" in both Kota and Kabupaten Malang. Let a person choose in that case.
 
+## Porting to another language
+
+[`golden/cases.json`](golden/cases.json) holds about 200 inputs with the exact answers this library gives: normalizing, display names, kab/kota lookups and search results with their order. A port to JavaScript, Go or PHP passes when it gives the same answers, so a name typed in your web form matches the same NPSN as in your Python pipeline. See [golden/README.md](golden/README.md).
+
 ## Run the tests
 
 ```bash
