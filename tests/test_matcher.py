@@ -130,7 +130,8 @@ class RegionFilterTests(unittest.TestCase):
         return [m.school.npsn for m in self.index.search(query, **filters)]
 
     def test_filter_by_kab_kota(self):
-        self.assertEqual(self.npsns("SMAN 3", kab_kota="Kota Malang"), [])  # vague query
+        self.assertEqual(self.npsns("SMAN 3", kab_kota="Kota Malang"), ["99990011"])  # not vague in one city
+        self.assertEqual(self.npsns("SMAN 3"), [])  # vague without a filter
         self.assertEqual(self.npsns("SMA Negeri 3 Malang", kab_kota="35.73"), ["99990011"])
         self.assertEqual(self.npsns("SMA Negeri 3 Malang", kab_kota="Kab. Malang"), ["99990012"])
         self.assertEqual(set(self.npsns("SMA Negeri 3 Malang", kab_kota="Malang")), {"99990011", "99990012"})
@@ -194,4 +195,29 @@ class PlaceAndTypingTests(unittest.TestCase):
         self.assertEqual(self.npsns("SMAN 1 Contoh Kota Bandung"), ["99990206"])
         self.assertEqual(self.npsns("SMAN 1 Contoh Kab Bandung"), ["99990207"])
         self.assertEqual(set(self.npsns("SMAN 1 Contoh Bandung")), {"99990206", "99990207"})
+
+
+class FilteredShortQueryTests(unittest.TestCase):
+    """A form that asks for the kab/kota first lets the school query be short."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.index = SchoolIndex(
+            [
+                School("99990301", "SMA NEGERI 3", kab_kota="Kota Malang", provinsi="Jawa Timur"),
+                School("99990302", "SMA NEGERI 3", kab_kota="Kabupaten Malang", provinsi="Jawa Timur"),
+                School("99990303", "SMA NEGERI 31", kab_kota="Kota Malang", provinsi="Jawa Timur"),
+            ]
+        )
+
+    def test_vague_without_a_filter(self):
+        self.assertEqual(self.index.search("sman 3"), [])
+        self.assertIsNone(self.index.best_match("sman 3"))
+
+    def test_allowed_with_a_filter(self):
+        found = [m.school.npsn for m in self.index.search("sman 3", kab_kota="Kota Malang")]
+        self.assertEqual(found, ["99990301"])  # not SMA Negeri 31: numbers are never prefixes
+        self.assertEqual(self.index.best_match("SMA N 3", kab_kota="kab malang").npsn, "99990302")
+        self.assertEqual(len(self.index.search("sma", kab_kota="Kota Malang")), 2)
+        self.assertEqual(self.index.search("  ", kab_kota="Kota Malang"), [])
 

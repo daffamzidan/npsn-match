@@ -208,6 +208,9 @@ class SchoolIndex:
 
         A query needs at least one word beyond level, status and number:
         "SMAN 1" alone fits thousands of schools, so it returns nothing.
+        With a ``kab_kota`` or ``provinsi`` filter it is no longer vague, so
+        "SMAN 1" in Kota Malang is allowed (a sign-up form that asks for the
+        kab/kota first, then the school).
 
         ``kab_kota`` takes a code ("35.78"), a name ("Kota Surabaya", "kab
         malang"), a KabKota, or a list of these. ``provinsi`` takes a code,
@@ -216,10 +219,13 @@ class SchoolIndex:
         """
         normalized = normalize_school_name(query)
         query_words = normalized.split()
-        maybe_name = has_name_word(normalized) or (len(query_words) > 1 and query_words[-1] in LEVELS)
-        if len(normalized) < 3 or not maybe_name:
-            return []
         allowed = self._allowed(kab_kota, provinsi)
+        if allowed is None:
+            maybe_name = has_name_word(normalized) or (len(query_words) > 1 and query_words[-1] in LEVELS)
+            if len(normalized) < 3 or not maybe_name:
+                return []
+        elif not query_words:
+            return []
         words = self._expand_city_aliases(normalized.split())
         matches = self._collect(normalized, words, allow_typo=False, allowed=allowed)
         if not matches and any(permits_typo(word) for word in words):
@@ -227,14 +233,21 @@ class SchoolIndex:
         matches.sort(key=lambda item: (-item[1], self._names[item[0]], item[0]))
         return [Match(self.schools[position], rank) for position, rank in matches[:limit]]
 
-    def best_match(self, query: str) -> Optional[School]:
+    def best_match(
+        self,
+        query: str,
+        kab_kota: Union[str, KabKota, Iterable, None] = None,
+        provinsi: Union[str, Provinsi, None] = None,
+    ) -> Optional[School]:
         """The one school ``query`` clearly means, else None.
 
         Clear means: it is the only result, or the only one with the same
         name. Use it to map free text (an old sign-up form, a spreadsheet
         column) to NPSN, and leave the None rows for a person to check.
+        ``kab_kota`` and ``provinsi`` narrow it as in ``search``: "SMAN 3"
+        with kab_kota="Kota Malang" is one school; without it, many.
         """
-        results = self.search(query, limit=2)
+        results = self.search(query, limit=2, kab_kota=kab_kota, provinsi=provinsi)
         if len(results) == 1:
             return results[0].school
         if (
@@ -301,8 +314,11 @@ class SchoolIndex:
                 found |= self._by_place_word[candidate]
         if allow_typo and permits_typo(word):
             if self._typo_names is None:
-                self._typo_names = _TypoIndex(self._by_word)
+                # Places first: _typo_names is the "ready" flag, so a thread
+                # that sees it set also sees _typo_places. Two threads may
+                # both build it once; that is harmless.
                 self._typo_places = _TypoIndex(self._by_place_word)
+                self._typo_names = _TypoIndex(self._by_word)
             for candidate in self._typo_names.near(word):
                 found |= self._by_word[candidate]
             for candidate in self._typo_places.near(word):

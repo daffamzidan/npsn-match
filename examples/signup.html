@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh formulir pendaftaran: pilih sekolah</title>
+<style>
+  :root { --line: #c9ced6; --muted: #5b6472; --accent: #1f4fd1; --bg-hover: #eef2fc; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1f24; margin: 0; padding: 32px 16px; background: #f6f7f9; }
+  form { max-width: 480px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+  label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  select, input[type=text] { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  select:disabled, input:disabled { background: #f1f2f4; color: var(--muted); }
+  :focus-visible { outline: 3px solid #9db5f5; outline-offset: 1px; }
+  .combo { position: relative; }
+  ul[role=listbox] { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; max-height: 280px; overflow: auto; position: absolute; left: 0; right: 0; background: #fff; z-index: 2; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  ul[role=listbox][hidden] { display: none; }
+  li[role=option] { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+  li[role=option][aria-selected=true], li[role=option]:hover { background: var(--bg-hover); }
+  li .meta { display: block; color: var(--muted); font-size: 13px; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 6px; min-height: 1.5em; }
+  .picked { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #e9f6ee; font-size: 14px; }
+  .picked[hidden] { display: none; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin-top: 12px; }
+  button { margin-top: 20px; width: 100%; padding: 12px; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; }
+  button:disabled { background: #9aa7c2; cursor: not-allowed; }
+  pre { max-width: 480px; margin: 16px auto 0; background: #1b1f24; color: #e6e6e6; padding: 16px; border-radius: 12px; overflow: auto; font-size: 13px; }
+  pre[hidden] { display: none; }
+</style>
+</head>
+<body>
+<form id="form" novalidate>
+  <h1>Data sekolah</h1>
+  <p class="lead">Pilih provinsi dan kab/kota dulu, lalu ketik nama sekolah.</p>
+
+  <label for="provinsi">Provinsi</label>
+  <select id="provinsi" required><option value="">Memuat…</option></select>
+
+  <label for="kab-kota">Kabupaten / kota</label>
+  <select id="kab-kota" required disabled><option value="">Pilih provinsi dulu</option></select>
+
+  <label for="sekolah">Nama sekolah</label>
+  <div class="combo">
+    <input id="sekolah" type="text" autocomplete="off" disabled
+           placeholder="Contoh: SMAN 1 atau SMP Kenari"
+           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran">
+    <ul id="saran" role="listbox" hidden aria-label="Saran sekolah"></ul>
+  </div>
+  <div class="hint" id="hint" aria-live="polite"></div>
+  <div class="picked" id="picked" hidden></div>
+
+  <label class="check"><input type="checkbox" id="tidak-ada" disabled> Sekolah saya tidak ada di daftar</label>
+
+  <button type="submit" id="kirim" disabled>Simpan</button>
+</form>
+<pre id="hasil" hidden></pre>
+
+<script>
+// The form stores the school's NPSN, never the typed text, so every student
+// of one school points at the same record. Free text is only kept when the
+// student says their school is missing, and is flagged for a person to check.
+const $ = (id) => document.getElementById(id);
+const provinsi = $("provinsi"), kabKota = $("kab-kota"), sekolah = $("sekolah");
+const saran = $("saran"), hint = $("hint"), picked = $("picked"), tidakAda = $("tidak-ada"), kirim = $("kirim");
+let chosen = null;          // {npsn, nama, kab_kota} once a suggestion is picked
+let options = [];           // current suggestions
+let active = -1;            // keyboard-highlighted suggestion
+let requestNumber = 0;      // ignore answers to older keystrokes
+let timer = null;
+
+async function getJSON(url) {
+  const response = await fetch(url);
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || response.statusText);
+  return body.results;
+}
+
+function fill(select, items, placeholder) {
+  select.replaceChildren(new Option(placeholder, ""));
+  for (const item of items) select.add(new Option(item.nama, item.kode));
+}
+
+async function start() {
+  fill(provinsi, await getJSON("/api/provinsi"), "Pilih provinsi");
+}
+
+provinsi.addEventListener("change", async () => {
+  resetSchool();
+  kabKota.disabled = true;
+  sekolah.disabled = tidakAda.disabled = true;
+  if (!provinsi.value) return fill(kabKota, [], "Pilih provinsi dulu");
+  fill(kabKota, await getJSON(`/api/kab-kota?provinsi=${encodeURIComponent(provinsi.value)}`), "Pilih kabupaten / kota");
+  kabKota.disabled = false;
+});
+
+kabKota.addEventListener("change", () => {
+  resetSchool();
+  sekolah.disabled = tidakAda.disabled = !kabKota.value;
+  if (kabKota.value) sekolah.focus();
+});
+
+function resetSchool() {
+  sekolah.value = "";
+  tidakAda.checked = false;
+  choose(null);
+  closeList();
+  hint.textContent = "";
+}
+
+sekolah.addEventListener("input", () => {
+  choose(null);  // typing again means the earlier pick no longer holds
+  clearTimeout(timer);
+  timer = setTimeout(suggest, 150);  // wait until typing pauses
+});
+
+async function suggest() {
+  const q = sekolah.value.trim();
+  const mine = ++requestNumber;
+  if (q.length < 2) { closeList(); hint.textContent = ""; return; }
+  const url = `/api/sekolah?q=${encodeURIComponent(q)}&kab_kota=${encodeURIComponent(kabKota.value)}&limit=8`;
+  let results;
+  try { results = await getJSON(url); } catch (error) { hint.textContent = "Gagal memuat saran. Coba lagi."; return; }
+  if (mine !== requestNumber) return;  // a newer keystroke already asked
+  options = results;
+  active = -1;
+  saran.replaceChildren(...results.map((school, i) => {
+    const li = document.createElement("li");
+    li.id = `opsi-${i}`;
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", "false");
+    li.append(school.nama);
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    meta.textContent = `NPSN ${school.npsn} · ${school.kab_kota}`;
+    li.append(meta);
+    li.addEventListener("mousedown", (event) => { event.preventDefault(); pick(i); });
+    return li;
+  }));
+  saran.hidden = results.length === 0;
+  sekolah.setAttribute("aria-expanded", String(results.length > 0));
+  hint.textContent = results.length ? "" : "Tidak ditemukan. Cek ejaan, atau centang \"Sekolah saya tidak ada di daftar\".";
+}
+
+sekolah.addEventListener("keydown", (event) => {
+  if (saran.hidden) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    highlight((active + step + options.length) % options.length);
+  } else if (event.key === "Enter" && active >= 0) {
+    event.preventDefault();
+    pick(active);
+  } else if (event.key === "Escape") {
+    closeList();
+  }
+});
+sekolah.addEventListener("blur", () => setTimeout(closeList, 100));
+
+function highlight(i) {
+  [...saran.children].forEach((li, n) => li.setAttribute("aria-selected", String(n === i)));
+  active = i;
+  sekolah.setAttribute("aria-activedescendant", `opsi-${i}`);
+  saran.children[i].scrollIntoView({ block: "nearest" });
+}
+
+function pick(i) {
+  const school = options[i];
+  sekolah.value = school.nama;
+  choose(school);
+  closeList();
+}
+
+function choose(school) {
+  chosen = school;
+  picked.hidden = !school;
+  picked.textContent = school ? `✓ ${school.nama} · NPSN ${school.npsn}` : "";
+  updateButton();
+}
+
+function closeList() {
+  saran.hidden = true;
+  sekolah.setAttribute("aria-expanded", "false");
+  sekolah.removeAttribute("aria-activedescendant");
+}
+
+tidakAda.addEventListener("change", () => {
+  if (tidakAda.checked) choose(null);
+  hint.textContent = tidakAda.checked ? "Tulis nama lengkap sekolahmu. Tim kami akan mencocokkannya nanti." : "";
+  updateButton();
+});
+
+function updateButton() {
+  $("hasil").hidden = true;  // any change makes the last saved preview stale
+  kirim.disabled = !(chosen || (tidakAda.checked && sekolah.value.trim().length >= 3));
+}
+sekolah.addEventListener("input", updateButton);
+
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  // What your backend would store. This demo sends nothing anywhere.
+  const record = chosen
+    ? { npsn: chosen.npsn, kab_kota_kode: kabKota.value }
+    : { npsn: null, sekolah_ketik: sekolah.value.trim(), kab_kota_kode: kabKota.value, perlu_dicek: true };
+  $("hasil").hidden = false;
+  $("hasil").textContent = "Yang disimpan backend:\n" + JSON.stringify(record, null, 2);
+});
+
+start().catch(() => { provinsi.replaceChildren(new Option("Gagal memuat provinsi", "")); });
+</script>
+</body>
+</html>

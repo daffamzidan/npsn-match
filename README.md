@@ -46,6 +46,18 @@ python -m sekolah_match sekolah.csv --map < names.txt > mapped.csv
 
 Install from a clone with `pip install .`, or copy `src/sekolah_match` into your project.
 
+## Recipes
+
+Step-by-step guides with runnable examples, in [docs/recipes.md](docs/recipes.md):
+
+1. **Clean a column you already have.** Map old free-text school names to NPSN. Clear rows are written back; unclear rows go to a person with up to 3 candidates.
+2. **A search endpoint for autocomplete.** JSON API with kab/kota and provinsi filters, plus Django and FastAPI versions.
+3. **A sign-up form.** Provinsi → kab/kota → school, storing the NPSN instead of typed text.
+
+```bash
+python3 examples/server.py tests/data/contoh-sekolah.csv   # then open http://127.0.0.1:8000/
+```
+
 ## Provinsi and kab/kota
 
 The official list from the Kemendagri region-code decree ships with the library. It needs no setup and no school data.
@@ -140,7 +152,7 @@ Numbers must match exactly, so "SMAN 1" never finds "SMAN 11". Common city nickn
 
 **4. Typos, only as a fallback.** When nothing matches, one word of 5+ letters may be one edit away. An edit is a missing, extra or wrong letter, or two neighbouring letters swapped: "Contho" finds "Contoh". Numbers and levels never get typo tolerance, so a typo can't turn SMA 1 into SMA 2. The lookup indexes every word under its one-letter deletions, so it doesn't scan the whole list.
 
-**Vague queries return nothing.** "SMAN 1" alone fits thousands of schools, so a query needs at least one word beyond level, status and number.
+**Vague queries return nothing.** "SMAN 1" alone fits thousands of schools, so a query needs at least one word beyond level, status and number. With a `kab_kota` or `provinsi` filter, "SMAN 1" is fine: it means one or two schools in that place.
 
 ## Performance
 
