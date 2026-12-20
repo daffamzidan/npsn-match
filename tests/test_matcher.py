@@ -106,8 +106,12 @@ class MatcherTests(unittest.TestCase):
         self.assertIsNone(self.index.best_match("Kenari"))
 
     def test_place_words(self):
-        self.assertEqual(place_words("Kota Adm. Jakarta Barat"), {"jakarta", "barat"})
-        self.assertEqual(place_words("Kab. Bandung Barat"), {"bandung", "barat"})
+        self.assertEqual(place_words("Kota Adm. Jakarta Barat"), {"kota", "jakarta", "barat"})
+        self.assertEqual(place_words("Kab. Bandung Barat"), {"kab", "kabupaten", "bandung", "barat"})
+        # Kept although they look like noise or school words.
+        self.assertIn("kota", place_words("Kabupaten Lima Puluh Kota"))
+        self.assertEqual(place_words("Kabupaten Gunung Mas") - {"kab", "kabupaten"}, {"gunung", "ma"})
+        self.assertTrue({"kep", "kepulauan"} <= place_words("Kabupaten Kep. Siau Tagulandang Biaro"))
 
     def test_limit(self):
         self.assertEqual(len(self.index.search("Contoh", limit=3)), 3)
@@ -151,3 +155,43 @@ class RegionFilterTests(unittest.TestCase):
 
     def test_nickname_in_query(self):
         self.assertEqual(self.npsns("SMA Kenari 3 Surabaya", kab_kota="Surabaya"), ["99990005"])
+
+
+class PlaceAndTypingTests(unittest.TestCase):
+    """Cases found by the 300k benchmark (tools/benchmark.py)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.index = SchoolIndex(
+            [
+                School("99990201", "SMP NEGERI 2", kab_kota="Kota Magelang"),
+                School("99990202", "SMKS HARAPAN MITU", kab_kota="Kota Bandung"),
+                School("99990203", "SD NEGERI 37 CONTOH", kab_kota="Kabupaten Gunung Mas"),
+                School("99990204", "MAS PGRI CONTOH", kab_kota="Kabupaten Lima Puluh Kota"),
+                School("99990205", "SD NEGERI 9 CONTOH", kab_kota="Kabupaten Kep. Siau Tagulandang Biaro"),
+                School("99990206", "SMA NEGERI 1 CONTOH", kab_kota="Kota Bandung"),
+                School("99990207", "SMA NEGERI 1 CONTOH", kab_kota="Kab. Bandung"),
+                School("99990208", "MA NEGERI 2 CONTOH", kab_kota="Kota Bandung"),
+            ]
+        )
+
+    def npsns(self, query):
+        return [m.school.npsn for m in self.index.search(query)]
+
+    def test_level_word_at_the_end_is_someone_typing(self):
+        self.assertEqual(self.npsns("SMKS Harapan Mi"), ["99990202"])
+        self.assertEqual(self.npsns("SMP Negeri 2 Ma"), ["99990201"])  # Magelang, by kab/kota
+        self.assertEqual(self.npsns("SMP Negeri 2 Mage"), ["99990201"])
+        self.assertEqual(self.npsns("MA Negeri 2"), [])  # still vague: a level at the start
+
+    def test_city_words_that_look_like_other_things(self):
+        self.assertEqual(self.npsns("SD Negeri 37 Contoh Gunung Mas"), ["99990203"])
+        self.assertEqual(self.npsns("MAS PGRI Contoh Lima Puluh Kota"), ["99990204"])
+        self.assertEqual(self.npsns("SD Negeri 9 Contoh Kepulauan Siau"), ["99990205"])
+        self.assertEqual(self.npsns("SD Negeri 9 Contoh Kep Siau"), ["99990205"])
+
+    def test_kota_and_kab_in_the_query(self):
+        self.assertEqual(self.npsns("SMAN 1 Contoh Kota Bandung"), ["99990206"])
+        self.assertEqual(self.npsns("SMAN 1 Contoh Kab Bandung"), ["99990207"])
+        self.assertEqual(set(self.npsns("SMAN 1 Contoh Bandung")), {"99990206", "99990207"})
+

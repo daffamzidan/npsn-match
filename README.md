@@ -125,7 +125,7 @@ See [`tests/data/contoh-sekolah.csv`](tests/data/contoh-sekolah.csv) for a small
 **2. Match.** Every query word must be found, in any order:
 - as a word of the school name. "k" also accepts "kristen", "katolik" and "kr";
 - or as a word of the school's kab/kota, so "surabaya" finds a school in "Kota Surabaya";
-- or, for the last word only, as the start of a name word. "band" finds "bandung" while someone is still typing.
+- or, for the last word only, as the start of a name or city word. "band" finds "bandung" while someone is still typing. This includes words that look like a level: "smp negeri 2 ma" is someone typing "Magelang".
 
 Numbers must match exactly, so "SMAN 1" never finds "SMAN 11". Common city nicknames work too: "jakbar" means Jakarta Barat, "jogja" means Yogyakarta and "solo" means Surakarta.
 
@@ -141,6 +141,30 @@ Numbers must match exactly, so "SMAN 1" never finds "SMAN 11". Common city nickn
 **4. Typos, only as a fallback.** When nothing matches, one word of 5+ letters may be one edit away. An edit is a missing, extra or wrong letter, or two neighbouring letters swapped: "Contho" finds "Contoh". Numbers and levels never get typo tolerance, so a typo can't turn SMA 1 into SMA 2. The lookup indexes every word under its one-letter deletions, so it doesn't scan the whole list.
 
 **Vague queries return nothing.** "SMAN 1" alone fits thousands of schools, so a query needs at least one word beyond level, status and number.
+
+## Performance
+
+Measured on 300,000 made-up schools (about the size of Indonesia's full school list), on an Apple M2 laptop with Python 3.12:
+
+| | |
+|---|---|
+| Build the index | 2.6 s, once at startup |
+| Memory | about 230 MB |
+| Exact or short-form name ("sdn 12 ...") | 0.04 ms typical, under 3 ms worst |
+| Name + city | 0.03 ms typical |
+| One typo | 0.1 ms typical (the first typo search builds a typo index: 0.2 s, once) |
+| Still typing (last word cut short) | 4.5 ms typical, 10 ms for 95% |
+| Very broad ("sd negeri 1 ka") | 9 ms typical, 25 ms for 95% |
+| With a `kab_kota` filter | 1 ms typical |
+
+Search starts from the rarest words of the query, then checks the rest school by school. Common words like "sd" and "negeri" never slow it down. Build the index once when your app starts and reuse it for every request.
+
+Run it yourself:
+
+```bash
+python3 tools/benchmark.py            # 300,000 schools
+python3 tools/benchmark.py 50000      # quicker
+```
 
 ## Getting the data
 

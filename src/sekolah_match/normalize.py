@@ -54,6 +54,13 @@ PHRASES = (
     ("islam terpadu", "it"),
 )
 
+_PHRASE_PATTERNS = tuple(
+    (phrase, re.compile(rf"(^| ){phrase}(?= |$)"), rf"\g<1>{short}") for phrase, short in PHRASES
+)
+_LETTER_DIGIT = re.compile(r"([^\W\d_])(\d)")
+_DIGIT_LETTER = re.compile(r"(\d)([^\W\d_])")
+_WORD = re.compile(r"[^\W_]+")
+
 STRUCTURAL_WORDS = LEVELS | {"negeri", "swasta"}
 
 # Words that say what kind of school it is, not which one.
@@ -75,11 +82,12 @@ def normalize_school_name(value: str) -> str:
     >>> normalize_school_name("SMAN1 Kota Contoh")
     'sma negeri 1 kota contoh'
     """
-    value = re.sub(r"([^\W\d_])(\d)", r"\1 \2", value.lower())
-    value = re.sub(r"(\d)([^\W\d_])", r"\1 \2", value)
-    value = " ".join(re.findall(r"[^\W_]+", value))
-    for phrase, short in PHRASES:
-        value = re.sub(rf"(^| ){phrase}(?= |$)", rf"\g<1>{short}", value)
+    value = _LETTER_DIGIT.sub(r"\1 \2", value.lower())
+    value = _DIGIT_LETTER.sub(r"\1 \2", value)
+    value = " ".join(_WORD.findall(value))
+    for phrase, pattern, replacement in _PHRASE_PATTERNS:
+        if phrase in value:
+            value = pattern.sub(replacement, value)
     result: list[str] = []
     for word in value.split():
         after_level = bool(result) and result[-1] in LEVELS
