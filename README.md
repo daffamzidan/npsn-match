@@ -44,11 +44,11 @@ Map a whole column of free-text names to NPSN (one name per line in, CSV out; NP
 python -m npsn_match sekolah.csv --map < names.txt > mapped.csv
 ```
 
-Install from a clone with `pip install .`, or copy `src/npsn_match` into your project.
+Install with `pip install npsn-match`, or copy `src/npsn_match` into your project. It has no dependencies.
 
 ## Recipes
 
-Step-by-step guides with runnable examples, in [docs/recipes.md](docs/recipes.md):
+Step-by-step guides with runnable examples, in [docs/recipes.md](https://github.com/daffamzidan/npsn-match/blob/main/docs/recipes.md):
 
 1. **Clean a column you already have.** Map old free-text school names to NPSN. Clear rows are written back; unclear rows go to a person with up to 3 candidates.
 2. **A search endpoint for autocomplete.** JSON API with kab/kota and provinsi filters, plus Django and FastAPI versions.
@@ -92,7 +92,7 @@ python -m npsn_match.wilayah --list --provinsi DIY
 python -m npsn_match sekolah.csv "sman 3" --kab-kota "Kota Malang"
 ```
 
-The source, checks and the two edits we made are in [`src/npsn_match/data/SOURCE.md`](src/npsn_match/data/SOURCE.md). [`tools/`](tools/README.md) rebuilds the table when a new decree comes out.
+The source, checks and the two edits we made are in [`src/npsn_match/data/SOURCE.md`](https://github.com/daffamzidan/npsn-match/blob/main/src/npsn_match/data/SOURCE.md). [`tools/`](https://github.com/daffamzidan/npsn-match/blob/main/tools/README.md) rebuilds the table when a new decree comes out.
 
 ## The school table
 
@@ -118,7 +118,7 @@ load_csv("data.csv", columns={"nama": "nama_sekolah", "kab_kota": "kabupaten"})
 
 Comma, semicolon (Excel in Indonesian) and tab separated files all work. `load_csv` stops on unusable rows and names the line. `read_table` collects the problems so you can fix them in one go. A repeated NPSN keeps the first row and warns.
 
-See [`tests/data/contoh-sekolah.csv`](tests/data/contoh-sekolah.csv) for a small made-up example.
+See [`tests/data/contoh-sekolah.csv`](https://github.com/daffamzidan/npsn-match/blob/main/tests/data/contoh-sekolah.csv) for a small made-up example.
 
 ## How it works
 
@@ -182,7 +182,7 @@ python3 tools/benchmark.py 50000      # quicker
 
 This repository ships no school list. The official list is published by the government, and you should get it from the source. That way you have the latest version and use it under the publisher's terms.
 
-[`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md) lists the official public sources and how to turn them into the table above.
+[`docs/DATA-SOURCES.md`](https://github.com/daffamzidan/npsn-match/blob/main/docs/DATA-SOURCES.md) lists the official public sources and how to turn them into the table above.
 
 ## Use it responsibly
 
@@ -199,7 +199,7 @@ This repository ships no school list. The official list is published by the gove
 
 ## Porting to another language
 
-[`golden/cases.json`](golden/cases.json) holds about 200 inputs with the exact answers this library gives: normalizing, display names, kab/kota lookups and search results with their order. A port to JavaScript, Go or PHP passes when it gives the same answers, so a name typed in your web form matches the same NPSN as in your Python pipeline. See [golden/README.md](golden/README.md).
+[`golden/cases.json`](https://github.com/daffamzidan/npsn-match/blob/main/golden/cases.json) holds about 200 inputs with the exact answers this library gives: normalizing, display names, kab/kota lookups and search results with their order. A port to JavaScript, Go or PHP passes when it gives the same answers, so a name typed in your web form matches the same NPSN as in your Python pipeline. See [golden/README.md](https://github.com/daffamzidan/npsn-match/blob/main/golden/README.md).
 
 ## Run the tests
 
@@ -209,4 +209,4 @@ python -m unittest discover -s tests -t .
 
 ## License
 
-[MIT](LICENSE).
+[MIT](https://github.com/daffamzidan/npsn-match/blob/main/LICENSE).

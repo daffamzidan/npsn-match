@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,16 +7,28 @@ name = "npsn-match"
 version = "0.2.0"
 description = "Normalize and match Indonesian school names (SMAN / SMA N / SMA Negeri) to NPSN"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Daffa Muhammad Zidan" }]
 requires-python = ">=3.9"
 dependencies = []
 classifiers = [
-    "License :: OSI Approved :: MIT License",
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
     "Natural Language :: Indonesian",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
 ]
+keywords = ["indonesia", "sekolah", "school", "npsn", "dapodik", "kabupaten", "kota", "fuzzy-matching"]
 
 [project.urls]
 Homepage = "https://github.com/daffamzidan/npsn-match"
